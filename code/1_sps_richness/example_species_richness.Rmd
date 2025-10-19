@@ -109,12 +109,11 @@ prop@spatial$dimensions
 
 ### 3 - Import data ----
 Import data from the downloaded ebvcubes using the 'ebv_read' function from the 'ebvcube' package.
-
 ```{r}
 # Read data using a bounding box
 cube <- ebv_read_bb(filepath = data_path,
                         datacubepath = 'scenario_1/metric_1/ebv_cube', # Metric 1 -> Habitat availability, scenario_1 -> Sustainability SSP1-RCP2.6
-                        timestep = 1:2,
+                        timestep = 2,
                         scenario = 1,
                         # type = 'r',
                         bb = c(-90, 90, -15, 15), # subset to a smaller region for faster processing
@@ -146,10 +145,18 @@ mat <- matrix(c(0, 10, 0, 10, 3000, 1.0), 2, 3, byrow = TRUE) #set threshold for
 # Create empty raster for stacking areas of habitat presence
 stack_area <- rast(cube)
 
-# Create empty raster for stacking occurrences
+# Create empty raster for stacking occurrences with NAs
 stack_occ <- rast(cube)
 
-n <- 200 # length(entities)
+# Sum of species occurrences
+sum_occ <- rast(cube, vals = 0)
+
+# Create an empty raster with NA values
+# values(sum_occ) <- NA
+
+n <- 100 # length(entities)
+
+# Loop through species
 for (ent in 1:n) { 
   # print(ent)
   prob <- ebv_read_bb(filepath = data_path,
@@ -163,35 +170,43 @@ for (ent in 1:n) {
   
   # Reclassify to presence/absence
   occ <- terra::classify(prob, mat)
-# 
-  # Stack rasters
+
+  # Replace NAs from occurrence raster to valuex of zero
+  occ[is.na(occ)] <- 0
+
+  # Stack rasters. This approach requires more RAM. With local memory up to 200 species  
   stack_occ <- c(stack_occ, occ, ignore_RAM=TRUE)
   stack_area <- c(stack_area, prob, ignore_RAM=TRUE)
+
+  # Alternatively, sum up occurrences on the fly to save RAM
+  # sum_occ <- sum_occ + occ
 }
 
-# Remove first empty layer
+# Remove first empty layer for stacking approach
 stack_occ <- stack_occ[[2:nlyr(stack_occ)]]
 stack_area <- stack_area[[2:nlyr(stack_area)]]
 ```
 
 ### 6 - Calculate and plot metrics ----
 ```{r}
+# Load country borders
+# This directory should contain the the land limits shapefile at 1:110m from https://www.naturalearthdata.com/downloads/110m-physical-vectors/
+borders <- vect("../shp/borders/ne_110m_land.shp")
+
 # Calculate species richness as sum of occurrences
 sum_occ <- app(stack_occ, sum, na.rm=T)
 
 # Calculate mean habitat area across species
 mean_area <- app(stack_area, mean, na.rm=T)
 
-# Load country borders
-borders <- vect("../shp/borders/ne_110m_land.shp")
-
 # Plot results
+# Mean habitat area
 plot(mean_area, main = "Mean Habitat Area - Habitat Presence")
 plot(borders, add = TRUE, border = "black", lwd = 0.8)
 
+# Sum of species occurrences
 plot(sum_occ, main = "Number of Mammals - Habitat Presence")
 plot(borders, add = TRUE, border = "black", lwd = 0.8)
-
 ```
 
 Calculate area of each grid cell in km2
@@ -202,7 +217,6 @@ area_raster <- cellSize(sum_occ, unit = "km")
 # Calculate species richness weighted by area of each grid cell Species Richness (SR) = Total number of species (TS) / Area surveyed (A)
 sps_richness <- sum_occ/area_raster
 ```
-
 
 Plot species richness
 ```{r}

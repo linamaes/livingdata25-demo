@@ -1,0 +1,198 @@
+---
+title: <span style="color:#005857"> Demo Living Data 2025 -  Example form the Global Habitat availability for Mammals from 2015-2055 </span>
+subtitle: <span style="color:#47A52A"> Data available at the EBV Data Portal (doi 10.25829/c4vn95)</span>
+author: 
+  - name: "Lina Estupinan-Suarez, Nestor Fernandez, Christian Langer, Henrique Pereira"
+    affiliation: "German Centre for Integrative Biodiversity Research (iDiv)"
+    email: lina.estupinans@idiv.de
+institute: "**Institute**: German Centre for Integrative Biodiversity Research (iDiv)"
+date: "`r Sys.Date()`"
+output:
+ html_notebook:
+    highlight: tango
+---
+---
+
+
+### 1 - Initializations ----
+
+Load Libraries
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message=FALSE, warning=FALSE)
+
+# Specify root directory for knitting
+knitr::opts_knit$set(root.dir = "c:/gitrepo/trainings/livingdata2025/livingdata25-demo")
+```
+
+```{r}
+# clear workspace
+rm(list=ls())
+
+#libraries
+library(here)
+library(ebvcube)
+library(stringr)
+library(terra)
+library(classInt)
+library(BiocManager)
+library(rhdf5)
+```
+
+Set paths using 'here' package or manually set working directory.
+```{r}
+# Directory where EBV cubes will be saved
+root_ebvcubes <- here("ebvcubes")
+print(root_ebvcubes)
+
+# Directory where results will be saved
+root_outcomes <- here("outcomes")
+print(root_ebvcubes)
+
+#setting working directory to the current file source location 
+# setwd(dirname(rstudioapi::getActiveDocumentContext()$path))  #only works R studio
+#alternatively setwd(getSrcDirectory(function(){})[1])
+
+# getwd()
+# setwd(dirname(rstudioapi::getSourceEditorContext()$path))
+```
+
+### 1 - Download dataset ----
+
+Download data from the EBV Data Portal using the 'ebv_download' function from the 'ebvcube' package. In this example we select the "Global habitat availability for mammals from 2015-2055"
+metric: 'Habitat availability for each species in km^2 for each 0.25 degree grid cell.
+```{r}
+# 1. Download ----
+# Check all available datasets
+downloads <- ebv_download()
+
+# Activate to see all available datasets
+# print(downloads)
+
+# Specify dataset ID for downloading from the EBV Data Portal
+# ID can be taken from the dataset DOI https://doi.org/10.25829/c4vn95
+# data_path <- ebv_download('10.25829/c4vn95', root_ebvcubes) # data available at https://portal.geobon.org/ebv-detail?id=5&v=2
+
+# If already downloaded, set path to file and netcdf name
+data_path <- here(root_ebvcubes, "baisero_spepop_id5_20220215_v2.nc")
+```
+
+### 2. Explore available datacubes ----
+
+```{r}
+# Get info about cubes including the hierarchy
+cubes <- ebv_datacubepaths(filepath = (data_path))
+
+# This dataset has five scenarios, with one metric
+print(cubes)
+```
+
+Explore the metadata.
+```{r}
+# Properties for one metric and one scenario: Habitat availability for each species in scenario 1
+prop <- ebv_properties(filepath = data_path,
+                         metric = 1,
+                         scenario = 1)
+
+# How is the metric?
+prop@metric
+
+# What timesteps (dates) does the dataset cover?
+prop@temporal$dates
+
+# What are the dimensions of the datacubes?
+prop@spatial$dimensions
+
+# What is the entity of the cube?
+# prop@general$entity_names # This is a long list of species names
+```
+
+
+### 3 - Import data ----
+Import data from the downloaded ebvcubes using the 'ebv_read' function from the 'ebvcube' package.
+
+```{r}
+# Read data using a bounding box
+cube <- ebv_read_bb(filepath = data_path,
+                        datacubepath = 'scenario_1/metric_1/ebv_cube', # Metric 1 -> Habitat availability, scenario_1 -> Sustainability SSP1-RCP2.6
+                        timestep = 1:2,
+                        scenario = 1,
+                        # type = 'r',
+                        bb = c(-90, 90, -15, 15), # subset to a smaller region for faster processing
+                        entity = 1
+                        )
+
+# Check data
+print(cube)
+```
+
+### 4 - Plot data ----
+Plot data using the 'ebv_plot' function from the 'ebvcube' package.
+```{r}
+# plot data
+ebv_map(filepath = data_path, datacubepath = 'scenario_1/metric_1/ebv_cube', entity = 1,
+timestep = 1, verbose = TRUE)
+```
+
+### 5 - Calculate species richness ----
+Loop trough the entities (i.e. species) while reclassifying habitat suitability either as presence (one) or absence (zero) and calulating species richness.
+```{r}
+# Plot data
+entities <- prop@general$entity_names
+
+# Set reclassification matrix for presence/absence
+mat <- matrix(c(0, 10, 0, 10, 3000, 1.0), 2, 3, byrow = TRUE) #set threshold for presence/absence at []10
+
+# Create empty raster for summing up the species occurrences
+sum_occ <- rast(cube[[2]], vals = 0)
+# plot(sum_occ)
+
+# # Create an empty raster with NA values
+# values(sum_occ) <- 0
+
+
+n <- length(entities)
+for (ent in 1:n) { 
+  # print(ent)
+  prob <- ebv_read_bb(filepath = data_path,
+                       datacubepath = 'scenario_1/metric_1/ebv_cube',  #getting the right scenario index
+                       entity = ent,
+                       timestep = 1,
+                       bb = c(-90, 90, -15, 15),
+                       ignore_RAM=TRUE,
+                       verbose = FALSE
+                       )
+  
+  # Reclassify to presence/absence
+  occ <- terra::classify(prob, mat)
+
+  # Replace NAs from occurrence raster to valuex of zero
+  occ[is.na(occ)] <- 0
+
+  # Sum up occurrences on the fly to save RAM
+  sum_occ <- sum_occ + occ
+}
+```
+
+### 6 - Calculate and plot metrics ----
+```{r}
+# Load country borders
+# This directory should contain the the land limits shapefile at 1:110m from https://www.naturalearthdata.com/downloads/110m-physical-vectors/
+borders <- vect("../shp/borders/ne_110m_land.shp")
+
+plot(sum_occ, main = "Number of Mammals - Habitat Presence")
+plot(borders, add = TRUE, border = "black", lwd = 0.8)
+```
+
+### 7 - Save results ----
+Save results as GeoTIFF files.
+```{r}  
+# Save resulst
+writeRaster(sum_occ, here(root_outcomes, "/tifs/number_speciesxgridcell_onfly.tif"), overwrite = TRUE)
+```
+
+### Clean up ----
+```{r}
+# Clean up ----
+# file.remove(data_path)
+# file.remove(paste0(str_remove(data_path, '.nc'), '_metadata.json'))
+```
