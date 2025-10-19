@@ -1,0 +1,130 @@
+{
+    "code": 200,
+    "message": "Dataset with ID 27",
+    "data": [
+        {
+            "id": "27",
+            "naming_authority": "The German Centre for Integrative Biodiversity Research (iDiv) Halle-Jena-Leipzig",
+            "title": "Global trends in biodiversity (BES-SIM GLOBIO)",
+            "product_version": "1",
+            "doi": "10.25829\/r7bt92",
+            "date_created": "2022-04-05",
+            "date_issued": "2023-04-03",
+            "summary": "Projections from the GLOBIO model from 1900-2050 using LUH2 and SSPs-RCPs, done in the BES-SIM inter-model comparison for IPBES.",
+            "keywords": [
+                "IPBES",
+                "BES-SIM",
+                "SSP scenarios",
+                "RCP scenarios"
+            ],
+            "references": [
+                "10.1101\/2020.04.14.031716",
+                "10.1111\/gcb.14848"
+            ],
+            "source": "GLOBIO model team, 1 October 2018",
+            "coverage_content_type": [
+                "modelResult"
+            ],
+            "project_name": "BES-SIM",
+            "project_url": [
+                "https:\/\/ipbes.net\/scenarios-models\/expert-group-activities"
+            ],
+            "creator": {
+                "creator_name": "Aafke Schipper",
+                "creator_email": "Aafke.Schipper@pbl.nl",
+                "creator_institution": "PBL Netherlands Environmental Assessment Agency",
+                "creator_url": "N\/A"
+            },
+            "contributor_name": [
+                "Rob Alkemade"
+            ],
+            "license": "https:\/\/creativecommons.org\/licenses\/by\/4.0",
+            "publisher": {
+                "publisher_name": "Henrique Pereira",
+                "publisher_email": "hpereira@idiv.de",
+                "publisher_institution": "German Centre for Integrative Biodiversity Research (iDiv)",
+                "publisher_url": "N\/A"
+            },
+            "ebv": {
+                "ebv_class": "Community composition",
+                "ebv_name": "Taxonomic and phylogenetic diversity"
+            },
+            "ebv_entity": {
+                "ebv_entity_type": "Taxonomic group",
+                "ebv_entity_scope": "All vertebrates",
+                "ebv_entity_classification_name": "N\/A",
+                "ebv_entity_classification_url": "N\/A",
+                "ebv_entity_names": [
+                    "All"
+                ],
+                "ebv_entity_taxonomy_levels": "N\/A",
+                "ebv_entity_taxonomy_table": "N\/A"
+            },
+            "ebv_metric": {
+                "ebv_metric_1": {
+                    ":standard_name": "Intactness (I)",
+                    ":long_name": "Intactness relative to a pristine baseline",
+                    ":units": "Dimensionless score, between 0 and 1"
+                }
+            },
+            "ebv_scenario": {
+                "ebv_scenario_classification_name": "SSP-RCP",
+                "ebv_scenario_classification_version": "LUH2, CMIP5\/ISIMIP2a",
+                "ebv_scenario_classification_url": "https:\/\/en.wikipedia.org\/wiki\/Shared_Socioeconomic_Pathways",
+                "ebv_scenario_1": {
+                    ":standard_name": "SSP1xRCP2.6 LU",
+                    ":long_name": "Global Sustainability (SSP1xRCP2.6), with only effects of land-use."
+                },
+                "ebv_scenario_2": {
+                    ":standard_name": "SSP3xRCP6.0 LU",
+                    ":long_name": "Regional Rivalry (SSP3xRCP6.0), with only effects of land-use."
+                },
+                "ebv_scenario_3": {
+                    ":standard_name": "SSP5xRCP8.5 LU",
+                    ":long_name": "Fossil-Fuel Rivalry (SSP5xRCP8.5), with only effects of land-use."
+                },
+                "ebv_scenario_4": {
+                    ":standard_name": "SSP1xRCP2.6 LUCC",
+                    ":long_name": "Global Sustainability (SSP1xRCP2.6), with effects of both land-use and climate-change."
+                },
+                "ebv_scenario_5": {
+                    ":standard_name": "SSP3xRCP6.0 LUCC",
+                    ":long_name": "Regional Rivalry (SSP3xRCP6.0), with effects of both land-use and climate-change."
+                },
+                "ebv_scenario_6": {
+                    ":standard_name": "SSP5xRCP8.5 LUCC",
+                    ":long_name": "Fossil-Fuel Rivalry (SSP5xRCP8.5), with effects of both land-use and climate-change."
+                }
+            },
+            "ebv_geospatial": {
+                "ebv_geospatial_scope": "Global",
+                "ebv_geospatial_description": "N\/A"
+            },
+            "geospatial_lat_resolution": "1 degree",
+            "geospatial_lon_resolution": "1 degree",
+            "geospatial_bounds_crs": "EPSG:4326",
+            "geospatial_lat_min": "-90",
+            "geospatial_lon_min": "-180",
+            "geospatial_lat_max": "90",
+            "geospatial_lon_max": "180",
+            "time_coverage": {
+                "time_coverage_resolution": "Irregular",
+                "time_coverage_start": "1990-01-01",
+                "time_coverage_end": "2050-01-01"
+            },
+            "ebv_domain": [
+                "Terrestrial"
+            ],
+            "comment": "Intactness (original name: MSA) for 1900, 2015 and 2050 were provided by GLOBIO team.",
+            "dataset": {
+                "pathname": "\/27\/public\/pereira_comcom_id27_20220405_v1.nc",
+                "download": "portal.geobon.org\/data\/upload\/27\/public\/pereira_comcom_id27_20220405_v1.nc",
+                "metadata_json": "portal.geobon.org\/data\/upload\/27\/public\/metadata_v1.json",
+                "metadata_xml": "portal.geobon.org\/data\/upload\/27\/public\/metadata_v1.xml"
+            },
+            "file": {
+                "download": "portal.geobon.org\/data\/upload\/27\/public\/2089_v1.jpg"
+            }
+        }
+    ]
+}
