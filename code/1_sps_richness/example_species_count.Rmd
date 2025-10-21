@@ -14,28 +14,32 @@ output:
 ---
 
 
-### 1 - Initializations ----
+### 0 - Initializations ----
 
-Load Libraries
+Settings for rendering the R markdown document.
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(message=FALSE, warning=FALSE)
+
+# Set figure output to 'asis' to display plots in the document
+knitr::opts_chunk$set(fig.show = 'asis')
 
 # Specify root directory for knitting
 knitr::opts_knit$set(root.dir = "c:/gitrepo/trainings/livingdata2025/livingdata25-demo")
 ```
 
+Load Libraries and clear workspace
 ```{r}
 # clear workspace
 rm(list=ls())
 
 #libraries
-library(here)
-library(ebvcube)
-library(stringr)
-library(terra)
-library(classInt)
-library(BiocManager)
-library(rhdf5)
+library(here) # for setting paths
+library(ebvcube) # for working with EBV datacubes
+library(stringr) # for string operations
+library(terra) # for raster operations
+library(classInt) # for class intervals
+library(BiocManager) # for installing Bioconductor packages
+library(rhdf5)  # for working with HDF5 files
 ```
 
 Set paths using 'here' package or manually set working directory.
@@ -48,12 +52,10 @@ print(root_ebvcubes)
 root_outcomes <- here("outcomes")
 print(root_ebvcubes)
 
-#setting working directory to the current file source location 
+#setting working directory to the current file source location
 # setwd(dirname(rstudioapi::getActiveDocumentContext()$path))  #only works R studio
-#alternatively setwd(getSrcDirectory(function(){})[1])
 
-# getwd()
-# setwd(dirname(rstudioapi::getSourceEditorContext()$path))
+# alternatively setwd(getSrcDirectory(function(){})[1])
 ```
 
 ### 1 - Download dataset ----
@@ -66,7 +68,7 @@ metric: 'Habitat availability for each species in km^2 for each 0.25 degree grid
 downloads <- ebv_download()
 
 # Activate to see all available datasets
-# print(downloads)
+print(downloads[2])
 
 # Specify dataset ID for downloading from the EBV Data Portal
 # ID can be taken from the dataset DOI https://doi.org/10.25829/c4vn95
@@ -74,6 +76,9 @@ downloads <- ebv_download()
 
 # If already downloaded, set path to file and netcdf name
 data_path <- here(root_ebvcubes, "baisero_spepop_id5_20220215_v2.nc")
+
+# This directory should contain the the land limits shapefile at 1:110m from https://www.naturalearthdata.com/downloads/110m-physical-vectors/
+borders <- vect("../shp/borders/ne_110m_land.shp")
 ```
 
 ### 2. Explore available datacubes ----
@@ -113,8 +118,8 @@ Import data from the downloaded ebvcubes using the 'ebv_read' function from the 
 ```{r}
 # Read data using a bounding box
 cube <- ebv_read_bb(filepath = data_path,
-                        datacubepath = 'scenario_1/metric_1/ebv_cube', # Metric 1 -> Habitat availability, scenario_1 -> Sustainability SSP1-RCP2.6
-                        timestep = 1:2,
+                        datacubepath = 'scenario_5/metric_1/ebv_cube', # Metric 1 -> Habitat availability, scenario_1 -> Sustainability SSP1-RCP2.6
+                        timestep = 1,
                         scenario = 1,
                         # type = 'r',
                         bb = c(-90, 90, -15, 15), # subset to a smaller region for faster processing
@@ -127,36 +132,38 @@ print(cube)
 
 ### 4 - Plot data ----
 Plot data using the 'ebv_plot' function from the 'ebvcube' package.
-```{r}
+```{r my-plot, fig.show='asis'}
 # plot data
-ebv_map(filepath = data_path, datacubepath = 'scenario_1/metric_1/ebv_cube', entity = 1,
-timestep = 1, verbose = TRUE)
+ebv_map(filepath = data_path, 
+        datacubepath = 'scenario_1/metric_1/ebv_cube',
+        entity = 1,
+        timestep = 1,
+         verbose = TRUE)
 ```
 
 ### 5 - Calculate species richness ----
-Loop trough the entities (i.e. species) while reclassifying habitat suitability either as presence (one) or absence (zero) and calulating species richness.
+Loop trough the entities (i.e. species) while reclassifying habitat suitability either as presence (one) or absence (zero).
 ```{r}
-# Plot data
-entities <- prop@general$entity_names
-
 # Set reclassification matrix for presence/absence
 mat <- matrix(c(0, 10, 0, 10, 3000, 1.0), 2, 3, byrow = TRUE) #set threshold for presence/absence at []10
 
 # Create empty raster for summing up the species occurrences
-sum_occ <- rast(cube[[2]], vals = 0)
-# plot(sum_occ)
+sum_occ <- rast(cube[[1]], vals = 0)
 
-# # Create an empty raster with NA values
-# values(sum_occ) <- 0
+# Plot empty raster
+plot(sum_occ)
+plot(borders, add = TRUE, border = "black", lwd = 0.8)
 
+# Loop through all entities (species) and sum up occurrences
+entities <- prop@general$entity_names
+n <-  length(entities)
 
-n <- length(entities)
-for (ent in 1:n) { 
+for (ent in 1:n) {
   # print(ent)
   prob <- ebv_read_bb(filepath = data_path,
-                       datacubepath = 'scenario_1/metric_1/ebv_cube',  #getting the right scenario index
+                       datacubepath = 'scenario_2/metric_1/ebv_cube',  #getting the right scenario index
                        entity = ent,
-                       timestep = 1,
+                       timestep = 5,
                        bb = c(-90, 90, -15, 15),
                        ignore_RAM=TRUE,
                        verbose = FALSE
@@ -176,11 +183,8 @@ for (ent in 1:n) {
 ### 6 - Calculate and plot metrics ----
 ```{r}
 # Load country borders
-# This directory should contain the the land limits shapefile at 1:110m from https://www.naturalearthdata.com/downloads/110m-physical-vectors/
-borders <- vect("../shp/borders/ne_110m_land.shp")
-
-plot(sum_occ, main = "Number of Mammals - Habitat Presence")
-plot(borders, add = TRUE, border = "black", lwd = 0.8)
+plot(sum_occ, main = "Number of Mammals - Based on Habitat Presence")
+plot(borders, add = TRUE, border = "white", lwd = 1.8)
 ```
 
 ### 7 - Save results ----
